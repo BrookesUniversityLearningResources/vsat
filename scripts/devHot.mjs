@@ -31,7 +31,11 @@ const isWindows = process.platform === "win32";
 const npmCommand = (args) => {
   const npmExecPath = process.env.npm_execpath;
   if (npmExecPath && /\.[cm]?js$/.test(npmExecPath)) {
-    return { command: process.execPath, args: [npmExecPath, ...args], shell: false };
+    return {
+      command: process.execPath,
+      args: [npmExecPath, ...args],
+      shell: false,
+    };
   }
   return { command: "npm", args, shell: isWindows };
 };
@@ -61,10 +65,13 @@ const runNpm = (npmArgs, name) => {
 
 const shutdown = (code = 0) => {
   for (const child of processes) {
-    if (child.exitCode !== null || child.signalCode !== null || !child.pid) continue;
+    if (child.exitCode !== null || child.signalCode !== null || !child.pid)
+      continue;
     if (isWindows) {
       // child.kill only ends npm itself on Windows; take the whole tree down.
-      spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+      spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], {
+        stdio: "ignore",
+      });
     } else {
       child.kill("SIGTERM");
     }
