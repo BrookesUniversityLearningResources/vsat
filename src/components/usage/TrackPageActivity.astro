@@ -1,0 +1,46 @@
+---
+/*
+ * Records the author's active time on this page for usage reporting (see
+ * src/domain/usage/client/createPageActivityTracker.ts). Renders nothing
+ * unless the deployment has VSAT_USAGE_TRACKING=true.
+ */
+import type { TrackedPage } from "@domain/usage/types";
+
+import loadConfig from "../../environment/config";
+
+type Props = {
+  page: TrackedPage;
+  storyId: number;
+};
+
+const { page, storyId } = Astro.props;
+
+const enabled = loadConfig().features.usageTracking;
+---
+
+{
+  enabled && (
+    <vsat-track-page-activity data-page={page} data-story-id={storyId} hidden />
+  )
+}
+
+<script>
+  import trackPageActivity from "@domain/usage/client/trackPageActivity";
+  import { TRACKED_PAGES, type TrackedPage } from "@domain/usage/types";
+
+  const isTrackedPage = (value: string | undefined): value is TrackedPage =>
+    TRACKED_PAGES.includes(value as TrackedPage);
+
+  const element = document.querySelector<HTMLElement>(
+    "vsat-track-page-activity",
+  );
+
+  if (element) {
+    const { page } = element.dataset;
+    const storyId = Number(element.dataset.storyId);
+
+    if (isTrackedPage(page) && Number.isInteger(storyId) && storyId > 0) {
+      trackPageActivity(page, storyId);
+    }
+  }
+</script>

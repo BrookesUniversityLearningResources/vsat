@@ -1,10 +1,5 @@
+import parseEmailList from "./parseEmailList.js";
 import type { User } from "./types.js";
-
-const parseEmails = (raw: string | undefined) =>
-  raw
-    ?.split(",")
-    .map((email) => email.trim().toLowerCase())
-    .filter(Boolean) ?? [];
 
 const stewardOverrideEnabled =
   process.env.DEV_STEWARD_TOGGLE === "1" ||
@@ -44,7 +39,7 @@ export default function isStewardUser(
     return override;
   }
 
-  const stewardEmails = parseEmails(process.env.STEWARD_EMAILS);
+  const stewardEmails = parseEmailList(process.env.STEWARD_EMAILS);
   if (!stewardEmails.length) {
     return false;
   }

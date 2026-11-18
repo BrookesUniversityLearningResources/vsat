@@ -33,6 +33,8 @@
     "db:migrate": "node ./dist/build/src/database/migrate/migrate.js",
     "db:migrate:local": "node --env-file=.env ./dist/build/src/database/migrate/migrate.js",
     "db:seed:local": "node --env-file=.env ./dist/build/src/database/seed/seedDevelopment.js",
+    "report:usage": "node ./dist/build/src/database/report/reportUsage.js",
+    "report:usage:local": "node --env-file=.env ./dist/build/src/database/report/reportUsage.js",
     "db:seed:profile": "node --env-file=.env ./dist/build/src/database/seed/seedGeneratedProfile.js",
     "format": "npx @biomejs/biome format --write ./src",
     "lint": "npx @biomejs/biome lint --write ./src",

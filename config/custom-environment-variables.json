@@ -23,6 +23,10 @@
     "photospheres": {
       "__name": "VSAT_PHOTOSPHERES",
       "__format": "boolean"
+    },
+    "usageTracking": {
+      "__name": "VSAT_USAGE_TRACKING",
+      "__format": "boolean"
     }
   }
 }

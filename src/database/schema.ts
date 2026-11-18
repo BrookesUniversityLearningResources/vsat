@@ -12,6 +12,7 @@ import type {
   PublishedStory,
   StoryMode,
 } from "../domain/story/publish/types.js";
+import type { TrackedPage } from "../domain/usage/types.js";
 
 // https://kysely.dev/docs/getting-started#types
 export interface Database {
@@ -29,6 +30,7 @@ export interface Database {
   anthologyStory: TableAnthologyStory;
   interpretiveNote: TableInterpretiveNote;
   storyEditLog: TableStoryEditLog;
+  pageActivity: TablePageActivity;
 }
 
 // #region Author
@@ -356,6 +358,52 @@ export type GetStoryEditLogInDatabase = (
 ) => Promise<StoryEditLogEntry[]>;
 
 // #endregion StoryEditLog
+
+// #region PageActivity
+
+export interface TablePageActivity {
+  id: Generated<number>;
+  authorId: number;
+  storyId: number;
+  page: TrackedPage;
+  tabId: string;
+  seq: number;
+  startedAt: Date;
+  endedAt: Date;
+  createdAt: Generated<Date>;
+}
+
+export type PageActivitySegment = {
+  seq: number;
+  startedAt: Date;
+  endedAt: Date;
+};
+
+type RecordPageActivityInDatabaseRequest = {
+  authorId: AuthorDto["id"];
+  storyId: StoryDto["id"];
+  page: TrackedPage;
+  tabId: string;
+  segments: NonEmptyArray<PageActivitySegment>;
+};
+
+export type RecordPageActivityInDatabase = (
+  request: RecordPageActivityInDatabaseRequest,
+) => Promise<unknown>;
+
+/** One author's usage, across all their sessions, for all time. */
+export type UsageReportRow = {
+  authorId: AuthorDto["id"];
+  email: AuthorDto["email"];
+  editSeconds: number;
+  previewSeconds: number;
+  /** Times the author's active page changed between edit and preview. */
+  switches: number;
+};
+
+export type GetUsageReportInDatabase = () => Promise<UsageReportRow[]>;
+
+// #endregion PageActivity
 
 export type GetDatabase = () => Kysely<Database>;
 
