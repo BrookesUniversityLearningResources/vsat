@@ -3,6 +3,7 @@ import ImportAFrameScripts from "@components/story/published/aframe/ImportAFrame
 import FlatStory from "@components/story/published/flat/FlatStory.astro";
 import PublishedStory from "@components/story/published/PublishedStory.astro";
 import { modeForScene } from "@components/story/published/sceneView";
+import TrackPageActivity from "@components/usage/TrackPageActivity.astro";
 import { ErrorCodes } from "@domain/error/errorCode";
 import { flattenPublishedStory } from "@domain/story/getPublishedStoryInDatabase";
 import imageUrlFor from "@domain/story/publish/imageUrlFor";
@@ -81,11 +82,10 @@ const flatPreview =
   </head>
 </html>
 <body>
-  {
-    !flatPreview ? (
-      <PublishedStory story={publishedStory} />
-    ) : (
-      <FlatStory story={publishedStory} view="flat" layout="overlay" />
-    )
-  }
+  {!flatPreview ? (
+    <PublishedStory story={publishedStory} />
+  ) : (
+    <FlatStory story={publishedStory} view="flat" layout="overlay" />
+  )}
+  <TrackPageActivity page="preview" storyId={story.id} />
 </body>

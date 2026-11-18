@@ -36,6 +36,7 @@ import type {
   RepositoryImage,
   RepositoryScene,
   RepositoryStory,
+  RepositoryPageActivity,
   RepositoryStoryEditLog,
   RepositoryStoryLink,
 } from "../domain/index.js";
@@ -53,6 +54,8 @@ import deleteSceneInDatabase from "../domain/story/deleteSceneInDatabase.js";
 import deleteStory from "../domain/story/deleteStory.js";
 import deleteStoryInDatabase from "../domain/story/deleteStoryInDatabase.js";
 import getStoryEditLogInDatabase from "../domain/story/editLog/getStoryEditLogInDatabase.js";
+import getUsageReportInDatabase from "../domain/usage/getUsageReportInDatabase.js";
+import recordPageActivityInDatabase from "../domain/usage/recordPageActivityInDatabase.js";
 import recordStoryEditInDatabase from "../domain/story/editLog/recordStoryEditInDatabase.js";
 import getPublishedStoryInDatabase from "../domain/story/getPublishedStoryInDatabase.js";
 import getPublishedStorySummariesInDatabase from "../domain/story/getPublishedStorySummariesInDatabase.js";
@@ -226,6 +229,11 @@ const getEnvironment: App.GetEnvironment = (() => {
     getStoryEditLog: tx(getStoryEditLogInDatabase(logDb, getDB)),
   };
 
+  const repositoryPageActivity: RepositoryPageActivity = {
+    recordPageActivity: tx(recordPageActivityInDatabase(logDb, getDB)),
+    getUsageReport: tx(getUsageReportInDatabase(logDb, getDB)),
+  };
+
   const repositoryStoryLink: RepositoryStoryLink = {
     createStoryLink: tx(createStoryLinkInDatabase(logDb, getDB)),
     getStoryLinksForStory: tx(getStoryLinksForStoryInDatabase(logDb, getDB)),
@@ -279,6 +287,7 @@ const getEnvironment: App.GetEnvironment = (() => {
     repositoryScene,
     repositoryStory,
     repositoryStoryEditLog,
+    repositoryPageActivity,
     repositoryStoryLink,
     repositoryAnthology,
   });

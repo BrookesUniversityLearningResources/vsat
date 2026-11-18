@@ -116,6 +116,11 @@ const FeaturesConfigModel = z.object({
   photospheres: z.boolean().default(true),
   presentation: z.enum(["both", "360", "2d"]).optional(),
   interpretiveLinks: z.enum(["on", "off"]).optional(),
+  // Record how long each author actively spends on the edit and preview
+  // story pages (for usage reporting). Off by default: it is behavioural
+  // tracking of authors, so a deployment opts in.
+  // VSAT_USAGE_TRACKING=true
+  usageTracking: z.boolean().default(false),
 });
 
 export type FeaturesConfig = z.infer<typeof FeaturesConfigModel>;
@@ -131,7 +136,10 @@ export const AppConfigModel = z
     authentication: AuthenticationConfigModel,
     uploads: UploadsConfigModel,
     log: LogConfigModel.optional(),
-    features: FeaturesConfigModel.optional().default({ photospheres: true }),
+    features: FeaturesConfigModel.optional().default({
+      photospheres: true,
+      usageTracking: false,
+    }),
   })
   .strict();
 

@@ -4,7 +4,9 @@ import type {
   AuthorInsert,
   GetAuthorDefaultStoryModeInDatabase,
   GetStoryEditLogInDatabase,
+  GetUsageReportInDatabase,
   ImageDto,
+  RecordPageActivityInDatabase,
   RecordStoryEditInDatabase,
   SaveAuthorDefaultStoryModeInDatabase,
   SaveAuthorNameInDatabase,
@@ -348,6 +350,11 @@ export type RepositoryStory = Readonly<{
 export type RepositoryStoryEditLog = Readonly<{
   recordStoryEdit: RecordStoryEditInDatabase;
   getStoryEditLog: GetStoryEditLogInDatabase;
+}>;
+
+export type RepositoryPageActivity = Readonly<{
+  recordPageActivity: RecordPageActivityInDatabase;
+  getUsageReport: GetUsageReportInDatabase;
 }>;
 
 export type RepositoryStoryLink = Readonly<{

@@ -51,6 +51,10 @@ declare namespace App {
     repositoryStoryEditLog: import("./domain/index.js").RepositoryStoryEditLog;
   };
 
+  type WithPageActivityRepository = {
+    repositoryPageActivity: import("./domain/index.js").RepositoryPageActivity;
+  };
+
   type WithAnthologyRepository = {
     repositoryAnthology: import("./domain/index.js").RepositoryAnthology;
   };
@@ -79,6 +83,7 @@ declare namespace App {
       WithSiteSettings &
       WithStoryLinkRepository &
       WithStoryEditLogRepository &
+      WithPageActivityRepository &
       WithAnthologyRepository &
       WithSceneRepository &
       WithImageRepository &

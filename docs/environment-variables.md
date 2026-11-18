@@ -52,6 +52,28 @@ is read as 2D whatever mode is stored, `?view=360`/`?view=poster` are ignored,
 the editor's Preview is flat, and the 360°/2D mode controls are hidden. The
 VSATLATARIUM is unaffected. It defaults to `true`.
 
+```
+VSAT_USAGE_TRACKING=true
+```
+
+`VSAT_USAGE_TRACKING=true` records how long each author actively spends on
+the edit story page and the preview story page, for usage reporting. Time
+counts while the page's tab is visible and the author has used the mouse,
+keyboard or touch in the last 2 minutes. It defaults to `false`; this is
+tracking of authors' behaviour, so let them know before turning it on.
+
+```
+REPORT_VIEWER_EMAILS=researcher@example.org,lead@example.org
+REPORT_PSEUDONYMOUS=1
+```
+
+`REPORT_VIEWER_EMAILS` lists who may download the usage report at
+`/api/report/usage.csv` (see [usage-report.md](./usage-report.md)). It is
+comma-separated and case-insensitive. Unlike `STEWARD_EMAILS` there is no `*`
+wildcard and stewards aren't included automatically: unset or empty means
+nobody. `REPORT_PSEUDONYMOUS=1` makes that URL always replace emails with
+`user-<id>` pseudonyms, whatever the request asks for.
+
 > You'll need to ask
 > [someone on the team](https://github.com/BrookesUniversityLearningResources/vsat/graphs/contributors)
 > for the values.

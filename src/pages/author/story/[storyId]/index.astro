@@ -2,6 +2,7 @@
 import { showInterpretiveLinkAuthoring } from "@domain/interpretiveLinkVisibility";
 import ErrorBoundaryFallback from "@components/error/ErrorBoundaryFallback.astro";
 import EditStory from "@components/story/edit/EditStory";
+import TrackPageActivity from "@components/usage/TrackPageActivity.astro";
 import { ErrorCodes } from "@domain/error/errorCode";
 import toStoryId from "@domain/story/toStoryId";
 import Layout from "@layouts/AuthoringLayout.astro";
@@ -42,4 +43,5 @@ const translations = i18n.getTranslationsForPage({
   >
     <ErrorBoundaryFallback />
   </EditStory>
+  <TrackPageActivity page="edit" storyId={story.id} />
 </Layout>

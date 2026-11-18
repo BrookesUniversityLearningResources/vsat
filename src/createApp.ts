@@ -3,6 +3,7 @@ import { Magic } from "@magic-sdk/admin";
 import { type RequestHandler, Router } from "express";
 import type { Logger } from "pino";
 
+import assertIsReportViewerHandler from "./authentication/assertIsReportViewerHandler.js";
 import assertIsStewardHandler from "./authentication/assertIsStewardHandler.js";
 import authenticationRequired from "./authentication/authenticationRequired.js";
 import devAuthBypass from "./authentication/devAuthBypass.js";
@@ -36,6 +37,8 @@ import routeUploadSceneImage from "./domain/story/route/routeUploadSceneImage.js
 import assertIsAuthorHandler from "./domain/story/support/assertIsAuthorHandler.js";
 import assertIsAuthorOrStewardOfTheStoryHandler from "./domain/story/support/assertIsAuthorOrStewardOfTheStoryHandler.js";
 import isAuthorOfTheStory from "./domain/story/support/isAuthorOfTheStory.js";
+import routeGetUsageReport from "./domain/usage/route/routeGetUsageReport.js";
+import routeRecordPageActivity from "./domain/usage/route/routeRecordPageActivity.js";
 import loadConfig from "./environment/config.js";
 import getEnvironment from "./environment/getEnvironment.js";
 import type { StartServer } from "./server/createServer.js";
@@ -57,6 +60,7 @@ export async function createAppParts(): Promise<{
     repositoryAuthor,
     repositoryStory,
     repositoryStoryEditLog,
+    repositoryPageActivity,
     repositoryStoryLink,
     repositoryAnthology,
     siteSettings,
@@ -68,6 +72,7 @@ export async function createAppParts(): Promise<{
       App.WithAuthorRepository &
       App.WithStoryRepository &
       App.WithStoryEditLogRepository &
+      App.WithPageActivityRepository &
       App.WithStoryLinkRepository &
       App.WithAnthologyRepository &
       App.WithSiteSettings &
@@ -149,6 +154,8 @@ export async function createAppParts(): Promise<{
     assertIsAuthorOrStewardOfTheStoryHandler(log, isAuthorOfTheStory(db));
 
   const assertIsSteward = assertIsStewardHandler(log);
+
+  const assertIsReportViewer = assertIsReportViewerHandler(log);
 
   const apiRoutes = [
     routeCreateStory(log, repositoryStory.createStory),
@@ -253,6 +260,22 @@ export async function createAppParts(): Promise<{
       assertIsAuthorOrStewardOfTheStory,
     ),
     routeGetPublishedStories(log, repositoryStory.getPublishedStorySummaries),
+    // usage reporting: same gate as the edit / preview pages themselves
+    routeRecordPageActivity(
+      log,
+      repositoryPageActivity.recordPageActivity,
+      assertIsAuthorOrStewardOfTheStory,
+    ),
+    routeGetUsageReport(
+      log,
+      repositoryPageActivity.getUsageReport,
+      {
+        forcePseudonymous:
+          process.env.REPORT_PSEUDONYMOUS === "1" ||
+          process.env.REPORT_PSEUDONYMOUS === "true",
+      },
+      assertIsReportViewer,
+    ),
     routeSessions(),
   ].reduce((router, route) => {
     router.use("/api", route);
