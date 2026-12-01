@@ -782,8 +782,10 @@ const serializedStory = DOMPurify.sanitize(
   syncUrl(false);
 
   // Join the remote-control lobby (auto-arm) — drivable like the 360° viewer,
-  // unless a steward has turned remote control off (body[data-remote]).
-  if (document.body.dataset.remote !== "off") host = startRemoteHost({
+  // unless a steward has turned remote control off (the story page's
+  // [data-remote-setting] marker).
+  if (!document.querySelector('[data-remote-setting="off"]'))
+    host = startRemoteHost({
     getState,
     navigate: (link) => go(link),
     restart: () => {
