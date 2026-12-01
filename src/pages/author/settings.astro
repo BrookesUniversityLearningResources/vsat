@@ -10,6 +10,8 @@ if (!isStewardUser(Astro.locals.user, Astro.request.headers.get("cookie"))) {
 const { siteSettings } = Astro.locals.environment<App.WithSiteSettings>();
 const presentation = await siteSettings.getSetting("presentation_mode");
 const links = await siteSettings.getSetting("interpretive_links");
+const audio = await siteSettings.getSetting("audio");
+const remote = await siteSettings.getSetting("remote_control");
 const settings = [
   {
     key: "presentation_mode",
@@ -31,6 +33,27 @@ const settings = [
         "off",
         "Off (hide link-authoring controls; existing reader links remain)",
       ],
+    ],
+  },
+  {
+    key: "audio",
+    label: "Audio",
+    current: audio,
+    options: [
+      ["on", "On (stories play their audio; authors can add audio)"],
+      [
+        "off",
+        "Off (no audio is played or shown; stored audio is kept)",
+      ],
+    ],
+  },
+  {
+    key: "remote_control",
+    label: "Remote control",
+    current: remote,
+    options: [
+      ["on", "On (open stories can be driven from /remote)"],
+      ["off", "Off (stories do not join the remote lobby)"],
     ],
   },
 ];

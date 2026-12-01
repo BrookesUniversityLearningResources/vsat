@@ -17,6 +17,8 @@ import type { Database } from "../../../src/database/schema.js";
 import { showInterpretiveLinkAuthoring } from "../../../src/domain/interpretiveLinkVisibility.js";
 import routeSiteSettings from "../../../src/domain/routeSiteSettings.js";
 import siteSettingsInDatabase, {
+  isSettingKey,
+  isSettingValue,
   resolveInterpretiveLinks,
 } from "../../../src/domain/siteSettings.js";
 
@@ -193,4 +195,20 @@ test("settings route uses steward guard, rejects invalid values, persists actor 
   assert.equal(response.status, 303);
   assert.equal(response.headers.get("location"), "/author/settings");
   assert.equal(await settings.getPresentationMode(), "360");
+});
+
+test("audio and remote control default on, can be stored off, and reject other values", async (t) => {
+  const { db, rows, settings } = store();
+  t.after(() => db.destroy());
+  assert.equal(await settings.getAudio(), "on");
+  assert.equal(await settings.getRemoteControl(), "on");
+  await settings.saveSetting("audio", "off", "curator@example.test");
+  await settings.saveSetting("remote_control", "off", "curator@example.test");
+  assert.equal(rows.get("audio")?.value, "off");
+  assert.equal(await settings.getAudio(), "off");
+  assert.equal(await settings.getRemoteControl(), "off");
+  assert.equal(isSettingValue("audio", "2d"), false);
+  assert.equal(isSettingValue("remote_control", "off"), true);
+  assert.equal(isSettingKey("remote_control"), true);
+  assert.equal(isSettingKey("unknown"), false);
 });

@@ -22,11 +22,27 @@ export function resolvePresentationMode(
 }
 
 export type InterpretiveLinks = "on" | "off";
+// Audio off: published stories play no scene audio or audio hotspots, and
+// the editor hides the audio controls. Stored audio is kept, so turning it
+// back on restores everything. Remote control off: published stories do not
+// join the remote lobby and /remote shows that it is turned off.
+export type OnOff = "on" | "off";
 export type SettingValues = {
   presentation_mode: PresentationMode;
   interpretive_links: InterpretiveLinks;
+  audio: OnOff;
+  remote_control: OnOff;
 };
 export type SettingKey = keyof SettingValues;
+export const SETTING_KEYS: readonly SettingKey[] = [
+  "presentation_mode",
+  "interpretive_links",
+  "audio",
+  "remote_control",
+];
+export function isSettingKey(key: unknown): key is SettingKey {
+  return SETTING_KEYS.includes(key as SettingKey);
+}
 export type Setting<K extends SettingKey> = {
   value: SettingValues[K];
   source: "stored" | "deployment";
@@ -42,9 +58,8 @@ export function isSettingValue<K extends SettingKey>(
   key: K,
   value: unknown,
 ): value is SettingValues[K] {
-  return key === "presentation_mode"
-    ? isPresentationMode(value)
-    : key === "interpretive_links" && (value === "on" || value === "off");
+  if (key === "presentation_mode") return isPresentationMode(value);
+  return isSettingKey(key) && (value === "on" || value === "off");
 }
 export function resolveInterpretiveLinks(
   stored: unknown,
@@ -75,7 +90,9 @@ export default function siteSettingsInDatabase(
         ? row.value
         : key === "presentation_mode"
           ? resolvePresentationMode(undefined, env)
-          : resolveInterpretiveLinks(undefined, env.interpretiveLinks),
+          : key === "interpretive_links"
+            ? resolveInterpretiveLinks(undefined, env.interpretiveLinks)
+            : "on",
       source: stored ? "stored" : "deployment",
       updatedBy: stored ? row.updatedBy : null,
       updatedAt: stored ? row.updatedAt : null,
@@ -107,6 +124,8 @@ export default function siteSettingsInDatabase(
       saveSetting("presentation_mode", mode, by),
     getInterpretiveLinks: async () =>
       (await getSetting("interpretive_links")).value,
+    getAudio: async () => (await getSetting("audio")).value,
+    getRemoteControl: async () => (await getSetting("remote_control")).value,
   };
 }
 export type SiteSettings = ReturnType<typeof siteSettingsInDatabase>;

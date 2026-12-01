@@ -4,6 +4,18 @@
 //                        place, or scan a tile's QR with a phone to join there)
 //   /remote?room=CODE  → control surface for one session
 // Dependency-light and works on both phone and laptop.
+// A steward can turn remote control off site-wide (/author/settings); then
+// this page says so and stories do not join the lobby.
+const { siteSettings } = Astro.locals.environment<App.WithSiteSettings>();
+if ((await siteSettings.getRemoteControl()) === "off") {
+  return new Response(
+    '<!doctype html><html lang="en"><head><meta charset="UTF-8" />' +
+      '<meta name="viewport" content="width=device-width, initial-scale=1" />' +
+      "<title>VSAT Remote</title></head><body><main><h1>VSAT Remote</h1>" +
+      "<p>Remote control is turned off on this site.</p></main></body></html>",
+    { status: 200, headers: { "Content-Type": "text/html; charset=utf-8" } },
+  );
+}
 ---
 
 <!doctype html>

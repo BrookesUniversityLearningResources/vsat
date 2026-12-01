@@ -37,6 +37,7 @@ const translations = i18n.getTranslationsForPage({
     translations={translations}
     presentationMode={await getPresentationMode()}
     showInterpretiveLinks={showInterpretiveLinkAuthoring(await siteSettings.getInterpretiveLinks())}
+    showAudio={(await siteSettings.getAudio()) === "on"}
     client:only="react"
   >
     <ErrorBoundaryFallback />

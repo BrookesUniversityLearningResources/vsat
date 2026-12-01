@@ -4,6 +4,7 @@ import type { Json } from "../../util/json/types.js";
 import type { NonEmptyArray } from "../../util/nonEmptyArray.js";
 import type { GetPublishedStory } from "../index.js";
 import type { GetPresentationMode } from "../presentationMode.js";
+import type { OnOff } from "../siteSettings.js";
 import type {
   PublishedScene,
   PublishedStory,
@@ -20,6 +21,7 @@ function getPublishedStoryInDatabase(
   log: Logger,
   db: GetDatabase,
   getPresentationMode: GetPresentationMode = async () => "both",
+  getAudio: () => Promise<OnOff> = async () => "on",
 ): GetPublishedStory {
   return async (storyId) => {
     log.debug({ storyId }, "Getting published story");
@@ -62,9 +64,14 @@ function getPublishedStoryInDatabase(
     );
     // 360-only hides choices, but preserves stored 2D content: flat photos
     // must not be forced onto a sky. Only 2d mode flattens at read time.
-    return (await getPresentationMode()) === "2d"
-      ? flattenPublishedStory(story)
-      : story;
+    const presented =
+      (await getPresentationMode()) === "2d"
+        ? flattenPublishedStory(story)
+        : story;
+    // Audio off is presentation too: the stored story keeps its audio.
+    return (await getAudio()) === "off"
+      ? silencePublishedStory(presented)
+      : presented;
   };
 }
 
@@ -102,6 +109,40 @@ function mapPublishedStory(
     })) as NonEmptyArray<PublishedScene>,
     imageUrl: row.storyImageUrl,
     mode: row.storyMode,
+  };
+}
+
+/**
+ * Drops scene audio and audio hotspots, so no viewer (A-Frame or flat) plays
+ * or shows them. A page whose only content was audio keeps its blocks with
+ * the source removed, because page content may not be empty.
+ */
+export function silencePublishedStory(story: PublishedStory): PublishedStory {
+  return {
+    ...story,
+    scenes: story.scenes.map(({ audio: _audio, ...scene }) => ({
+      ...scene,
+      pages: Object.fromEntries(
+        Object.entries(scene.pages).map(([link, page]) => {
+          const kept = page.content.filter(
+            (block) => block.kind !== "blockAudioHotspot",
+          );
+          return [
+            link,
+            {
+              ...page,
+              content: kept.length
+                ? kept
+                : page.content.map((block) =>
+                    block.kind === "blockAudioHotspot"
+                      ? { ...block, src: null }
+                      : block,
+                  ),
+            },
+          ];
+        }),
+      ) as PublishedScene["pages"],
+    })) as NonEmptyArray<PublishedScene>,
   };
 }
 

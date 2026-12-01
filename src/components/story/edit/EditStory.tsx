@@ -47,12 +47,14 @@ type StoryEditorProps = {
   // false on a 2D-only deployment, which hides the 360°/2D mode controls
   presentationMode: PresentationMode;
   showInterpretiveLinks?: boolean;
+  showAudio?: boolean;
 };
 
 const StoryEditor: FC<StoryEditorProps> = ({
   story: initialStory,
   presentationMode,
   showInterpretiveLinks = true,
+  showAudio = true,
 }) => {
   const scrollTo = useScrollIntoView();
 
@@ -236,7 +238,7 @@ const StoryEditor: FC<StoryEditorProps> = ({
             scenes={story.scenes}
             onSceneChanged={onSceneChanged}
             sceneLinkMap={sceneLinkMap}
-            presentationMode={presentationMode} showInterpretiveLinks={showInterpretiveLinks}
+            presentationMode={presentationMode} showInterpretiveLinks={showInterpretiveLinks} showAudio={showAudio}
           />
         ) : (
           <NoScenes storyId={story.id} onSceneChanged={onSceneChanged} />
@@ -325,6 +327,7 @@ type ScenesProps = {
   sceneLinkMap: Map<number, { count: number; pages: number[] }>;
   presentationMode: PresentationMode;
   showInterpretiveLinks?: boolean;
+  showAudio?: boolean;
 };
 
 const Scenes: FC<ScenesProps> = ({
@@ -335,6 +338,7 @@ const Scenes: FC<ScenesProps> = ({
   sceneLinkMap,
   presentationMode,
   showInterpretiveLinks = true,
+  showAudio = true,
 }) => {
   return (
     <div className="scenes">
@@ -346,7 +350,7 @@ const Scenes: FC<ScenesProps> = ({
           storyMode={storyMode}
           onSceneChanged={onSceneChanged}
           linkInfo={sceneLinkMap.get(scene.id)}
-          presentationMode={presentationMode} showInterpretiveLinks={showInterpretiveLinks}
+          presentationMode={presentationMode} showInterpretiveLinks={showInterpretiveLinks} showAudio={showAudio}
         />
       ))}
     </div>
@@ -418,6 +422,7 @@ type EditStoryAppProps = PropsWithChildren<{
   story: PersistentStory;
   presentationMode?: PresentationMode;
   showInterpretiveLinks?: boolean;
+  showAudio?: boolean;
 }>;
 
 const queryClient = new QueryClient();
@@ -427,6 +432,7 @@ const EditStoryApp: FC<EditStoryAppProps> = ({
   translations,
   presentationMode = "both",
   showInterpretiveLinks = true,
+  showAudio = true,
   children,
 }) => {
   const i18n = useI18N(translations, navigator.language);
@@ -436,7 +442,7 @@ const EditStoryApp: FC<EditStoryAppProps> = ({
       <ErrorBoundary fallback={children}>
         <QueryClientProvider client={queryClient}>
           <ClientContext.Provider value={createClientEnvironment(i18n)}>
-            <StoryEditor story={story} presentationMode={presentationMode} showInterpretiveLinks={showInterpretiveLinks} />
+            <StoryEditor story={story} presentationMode={presentationMode} showInterpretiveLinks={showInterpretiveLinks} showAudio={showAudio} />
           </ClientContext.Provider>
         </QueryClientProvider>
       </ErrorBoundary>

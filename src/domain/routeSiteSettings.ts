@@ -1,5 +1,5 @@
 import express, { type RequestHandler, Router } from "express";
-import { isSettingValue, type SiteSettings } from "./siteSettings.js";
+import { isSettingKey, isSettingValue, type SiteSettings } from "./siteSettings.js";
 
 export default function routeSiteSettings(
   settings: SiteSettings,
@@ -14,7 +14,7 @@ export default function routeSiteSettings(
     async (req, res, next) => {
       const { key, value } = req.body ?? {};
       if (
-        (key !== "presentation_mode" && key !== "interpretive_links") ||
+        !isSettingKey(key) ||
         !isSettingValue(key, value)
       ) {
         res.status(400).json({ error: "Invalid site setting" });

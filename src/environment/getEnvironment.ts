@@ -211,6 +211,7 @@ const getEnvironment: App.GetEnvironment = (() => {
         log,
         getDB,
         presentationMode.getPresentationMode,
+        presentationMode.getAudio,
       ),
     ),
     getPublishedStorySummaries: tx(

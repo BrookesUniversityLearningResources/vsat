@@ -14,10 +14,17 @@ if (!storyId) {
   return Astro.redirect(`/author/story?err=${ErrorCodes.StoryNotFound}`);
 }
 
-const { i18n, repositoryStory, repositoryStoryLink, getPresentationMode } =
+const {
+  i18n,
+  repositoryStory,
+  repositoryStoryLink,
+  getPresentationMode,
+  siteSettings,
+} =
   Astro.locals.environment<
     App.WithI18N &
       App.WithPresentationMode &
+      App.WithSiteSettings &
       App.WithStoryRepository &
       App.WithStoryLinkRepository
   >();
@@ -55,6 +62,9 @@ const view =
 const layout =
   Astro.url.searchParams.get("layout") === "doc" ? "doc" : "overlay";
 
+const remoteControl = await siteSettings.getRemoteControl();
+const audio = await siteSettings.getAudio();
+
 const links = await repositoryStoryLink.getStoryLinksForStory(storyId);
 const acceptedLinks = links.filter((link) => link.status === "accepted");
 const retiredLinks = links.filter((link) => link.status === "retired");
@@ -90,13 +100,13 @@ const linkedStoryCards = Array.from(linkedStories.values()).slice(0, 5);
     {view !== "flat" && <ImportAFrameScripts />}
   </head>
 </html>
-<body>
+<body data-remote={remoteControl}>
   <DemoRoleBar />
   {
     view === "360" ? (
       <PublishedStory story={story} />
     ) : (
-      <FlatStory story={story} view={view} layout={layout} />
+      <FlatStory story={story} view={view} layout={layout} audio={audio} />
     )
   }
   <button class="interpretive-toggle" type="button" aria-expanded="false">
@@ -227,7 +237,11 @@ const linkedStoryCards = Array.from(linkedStories.values()).slice(0, 5);
   import { startHostController } from "@components/story/remote/hostController";
   // the flat/poster views self-host via remoteHost.ts inside FlatStory;
   // starting the A-Frame host controller too would register a second session
-  if (!document.querySelector("main.flat")) {
+  // remote control off (site setting): no session, nothing in the lobby
+  if (
+    document.body.dataset.remote !== "off" &&
+    !document.querySelector("main.flat")
+  ) {
     startHostController();
   }
 </script>

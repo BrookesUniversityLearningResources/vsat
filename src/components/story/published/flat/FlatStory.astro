@@ -21,9 +21,10 @@ type Props = {
   story: PublishedStory;
   view: "flat" | "poster";
   layout: "overlay" | "doc";
+  audio?: "on" | "off";
 };
 
-const { story, view } = Astro.props;
+const { story, view, audio = "on" } = Astro.props;
 
 // the poster hangs in space; the floating-panel layout is the only one that
 // makes sense over it
@@ -71,7 +72,8 @@ const serializedStory = DOMPurify.sanitize(
         <fieldset data-placement-kind>
           <legend>place</legend>
           <label><input type="radio" name="kind" value="link" checked /> link</label>
-          <label><input type="radio" name="kind" value="audio" /> audio</label>
+          {/* kept in the DOM when hidden: the script indexes the kind radios */}
+          <label hidden={audio === "off"}><input type="radio" name="kind" value="audio" /> audio</label>
         </fieldset>
         <label>
           label
@@ -779,8 +781,9 @@ const serializedStory = DOMPurify.sanitize(
   render();
   syncUrl(false);
 
-  // Join the remote-control lobby (auto-arm) — drivable like the 360° viewer.
-  host = startRemoteHost({
+  // Join the remote-control lobby (auto-arm) — drivable like the 360° viewer,
+  // unless a steward has turned remote control off (body[data-remote]).
+  if (document.body.dataset.remote !== "off") host = startRemoteHost({
     getState,
     navigate: (link) => go(link),
     restart: () => {

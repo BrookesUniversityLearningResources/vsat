@@ -39,6 +39,7 @@ export type SceneProps = {
   // false on a 2D-only deployment: no per-scene 360°/2D pin
   presentationMode?: PresentationMode;
   showInterpretiveLinks?: boolean;
+  showAudio?: boolean;
 };
 
 const Scene: FC<SceneProps> = ({
@@ -49,6 +50,7 @@ const Scene: FC<SceneProps> = ({
   linkInfo,
   presentationMode = "both",
   showInterpretiveLinks = true,
+  showAudio = true,
 }) => {
   const { getScene, saveSceneTitle, saveSceneMode, feedback } = useEnvironment<
     WithGetScene & WithSaveSceneTitle & WithSaveSceneMode & WithFeedback
@@ -199,11 +201,13 @@ const Scene: FC<SceneProps> = ({
             storyId={storyId}
             onSceneChanged={internalOnSceneChanged}
           />
-          <SceneAudio
-            scene={scene}
-            storyId={storyId}
-            onSceneChanged={internalOnSceneChanged}
-          />
+          {showAudio && (
+            <SceneAudio
+              scene={scene}
+              storyId={storyId}
+              onSceneChanged={internalOnSceneChanged}
+            />
+          )}
         </div>
         <SceneFiction
           storyId={storyId}
