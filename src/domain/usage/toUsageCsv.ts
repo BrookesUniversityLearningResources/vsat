@@ -2,6 +2,9 @@ import type { UsageReportRow } from "../../database/schema.js";
 
 export const USAGE_CSV_HEADER = [
   "user",
+  "session",
+  "session-start",
+  "session-end",
   "edit-seconds",
   "preview-seconds",
   "switches",
@@ -18,6 +21,10 @@ export type UsageCsvOptions = {
 
 export const pseudonymFor = (authorId: number) => `user-${authorId}`;
 
+/** ISO 8601 in UTC, to the second: `2026-12-03T11:16:56Z`. */
+export const csvTimestamp = (date: Date) =>
+  `${date.toISOString().slice(0, 19)}Z`;
+
 /**
  * RFC 4180 quoting, plus a guard against CSV formula injection: a value a
  * spreadsheet would run as a formula (leading = + - @ tab or CR) is prefixed
@@ -33,7 +40,7 @@ export function csvField(value: string | number): string {
   return /[",\r\n]/.test(field) ? `"${field.replaceAll('"', '""')}"` : field;
 }
 
-/** The usage report as CSV text: a header row, then one row per author. */
+/** The usage report as CSV text: a header row, then one row per session. */
 export default function toUsageCsv(
   rows: UsageReportRow[],
   { pseudonymous }: UsageCsvOptions,
@@ -43,6 +50,9 @@ export default function toUsageCsv(
     ...rows.map((row) =>
       [
         pseudonymous ? pseudonymFor(row.authorId) : row.email,
+        row.session,
+        csvTimestamp(row.sessionStartedAt),
+        csvTimestamp(row.sessionEndedAt),
         row.editSeconds,
         row.previewSeconds,
         row.switches,

@@ -391,17 +391,33 @@ export type RecordPageActivityInDatabase = (
   request: RecordPageActivityInDatabaseRequest,
 ) => Promise<unknown>;
 
-/** One author's usage, across all their sessions, for all time. */
+/**
+ * One author's usage in one session: a run of activity with no gap of at
+ * least the session gap in it.
+ */
 export type UsageReportRow = {
   authorId: AuthorDto["id"];
   email: AuthorDto["email"];
+  /** The author's sessions are numbered 1, 2, 3… in time order. */
+  session: number;
+  /** The start of the session's first activity. */
+  sessionStartedAt: Date;
+  /** The end of the session's last recorded activity. */
+  sessionEndedAt: Date;
   editSeconds: number;
   previewSeconds: number;
   /** Times the author's active page changed between edit and preview. */
   switches: number;
 };
 
-export type GetUsageReportInDatabase = () => Promise<UsageReportRow[]>;
+export type UsageReportOptions = {
+  /** This long with no activity ends a session. */
+  sessionGapMinutes: number;
+};
+
+export type GetUsageReportInDatabase = (
+  options: UsageReportOptions,
+) => Promise<UsageReportRow[]>;
 
 // #endregion PageActivity
 

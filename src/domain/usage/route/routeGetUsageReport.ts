@@ -4,7 +4,9 @@ import type { Logger } from "pino";
 import type { GetUsageReportInDatabase } from "../../../database/schema.js";
 import { ErrorCodes } from "../../error/errorCode.js";
 import { errorCodedContext } from "../../error/errorCodedContext.js";
+import { SessionGapMinutesModel } from "../sessionGapMinutes.js";
 import toUsageCsv from "../toUsageCsv.js";
+import { DEFAULT_SESSION_GAP_MINUTES } from "../types.js";
 
 export type UsageReportRouteOptions = {
   /** REPORT_PSEUDONYMOUS: never put emails in the report, whatever is asked. */
@@ -14,8 +16,10 @@ export type UsageReportRouteOptions = {
 const isTruthy = (value: unknown) => value === "1" || value === "true";
 
 /**
- * `GET /report/usage.csv[?pseudonymous=1]`: the usage report as a CSV
- * download, generated on every request.
+ * `GET /report/usage.csv[?pseudonymous=1][&session-gap=<minutes>]`: the usage
+ * report as a CSV download, generated on every request. `session-gap` is how
+ * long with no activity ends a session; it defaults to
+ * {@link DEFAULT_SESSION_GAP_MINUTES}.
  *
  * Gate it with `assertIsReportViewerHandler`; the report holds every author's
  * email and behaviour.
@@ -36,11 +40,27 @@ function routeGetUsageReport(
 
     const pseudonymous = forcePseudonymous || isTruthy(req.query.pseudonymous);
 
-    getUsageReport()
+    const sessionGap = SessionGapMinutesModel.safeParse(
+      req.query["session-gap"] ?? DEFAULT_SESSION_GAP_MINUTES,
+    );
+
+    if (!sessionGap.success) {
+      res.status(400).json(errorCodedContext(ErrorCodes.BadRequest));
+      return;
+    }
+
+    const sessionGapMinutes = sessionGap.data;
+
+    getUsageReport({ sessionGapMinutes })
       .then((rows) => {
         // who pulled the report, and in what form: an accountability trail
         log.info(
-          { userId: req.user?.id, pseudonymous, authors: rows.length },
+          {
+            userId: req.user?.id,
+            pseudonymous,
+            sessionGapMinutes,
+            sessions: rows.length,
+          },
           "Usage report downloaded",
         );
 
