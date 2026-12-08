@@ -1,17 +1,20 @@
 # Usage report
 
-The usage report tells you, for each author, across all sessions and all time:
+The usage report tells you, for each author's **session** (see
+[What counts as a session](#what-counts-as-a-session)):
 
-- how long they have actively spent on the **edit story** page (`/author/story/[id]`)
-- how long they have actively spent on the **preview story** page (`/author/story/[id]/preview`)
-- how many times they have **switched** between those two pages
+- when the session started and ended
+- how long they actively spent on the **edit story** page (`/author/story/[id]`)
+- how long they actively spent on the **preview story** page (`/author/story/[id]/preview`)
+- how many times they **switched** between those two pages
 
-You get it as a CSV file:
+You get it as a CSV file, with one row per session:
 
 ```
-user,edit-seconds,preview-seconds,switches
-rich@example.com,123,456,85
-user-17,40,12,3
+user,session,session-start,session-end,edit-seconds,preview-seconds,switches
+rich@example.com,1,2026-12-03T11:16:56Z,2026-12-03T11:34:29Z,123,456,85
+rich@example.com,2,2026-12-04T19:12:33Z,2026-12-04T19:19:27Z,1,3,2
+user-17,1,2026-12-04T08:59:11Z,2026-12-04T09:59:10Z,40,12,3
 ```
 
 This guide covers turning the feature on, giving people access, getting the
@@ -84,6 +87,12 @@ To get pseudonyms in place of emails, open
 then ends in `-pseudonymous.csv`. If the deployment sets
 `REPORT_PSEUDONYMOUS=1`, you get pseudonyms either way.
 
+To split sessions on a different gap than the default 15 minutes, add
+`session-gap=<minutes>`, for example
+`https://<host>/api/report/usage.csv?session-gap=5`. Combine it with
+`pseudonymous=1` using `&`. The gap is a whole number of minutes, from 1 to
+10080 (one week). Anything else gets a 400.
+
 The report is built fresh on each request, so it's always up to date. Every
 download is logged as "Usage report downloaded", with the downloader's user
 id and whether the report was pseudonymous.
@@ -110,7 +119,8 @@ npx tsc --project tsconfig.server.json
 npm run --silent report:usage:local -- --pseudonymous > usage.csv
 ```
 
-Leave out `--pseudonymous` to get emails. Use `--silent` with `npm run`,
+Leave out `--pseudonymous` to get emails. Add `--session-gap <minutes>` to
+change the session gap from the default 15 minutes. Use `--silent` with `npm run`,
 otherwise npm's banner ends up at the top of the CSV. The script writes only
 the CSV to standard output. Errors go to standard error, with a non-zero
 exit code. The first line of a good file is the header row.
@@ -120,9 +130,36 @@ exit code. The first line of a good file is the header row.
 | Column | Meaning |
 |---|---|
 | `user` | The author's email. In a pseudonymous report, it's `user-<id>` instead, e.g. `user-17`. |
-| `edit-seconds` | Total active seconds on edit story pages, rounded. |
-| `preview-seconds` | Total active seconds on preview story pages, rounded. |
-| `switches` | How many times the author moved from one page to the other. |
+| `session` | The author's sessions numbered 1, 2, 3… in time order, e.g. 1 for a practice run and 2 for the experiment that followed. |
+| `session-start` | When the session's first activity began, in UTC (ISO 8601, e.g. `2026-12-03T11:16:56Z`). |
+| `session-end` | When the session's last recorded activity ended, in UTC. |
+| `edit-seconds` | Active seconds on edit story pages in the session, rounded. |
+| `preview-seconds` | Active seconds on preview story pages in the session, rounded. |
+| `switches` | How many times the author moved from one page to the other in the session. |
+
+### What counts as a session
+
+A session is a run of an author's activity, across all their stories and
+tabs, with no break of **15 minutes** or more. After a break that long, the
+next activity starts a new session. For example, a practice run, a
+20-minute break, then the experiment, is two sessions. A practice run and an
+experiment with only a 5-minute break between them is one session. To split
+them, get the report with a shorter gap, e.g. `session-gap=3`.
+
+Sessions are worked out from the stored activity each time the report runs.
+So:
+
+- **Changing the gap applies to all past activity.** You can get the same
+  data with different gaps and compare.
+- **The latest session may still be going on.** Its end is the last activity
+  recorded so far, and it may grow in a later report.
+- **A session's length isn't its active time.** `session-end` minus
+  `session-start` includes idle moments and time on other websites, so it's
+  usually more than `edit-seconds` plus `preview-seconds`.
+- **Session numbers can change with the gap.** A smaller gap can split one
+  session into two, which renumbers the author's later sessions.
+
+Time is in UTC. Spreadsheet programs may show it in local time, or as text.
 
 ### What counts as active time
 
@@ -142,13 +179,15 @@ open isn't counted twice in a way that matters. Only the visible tab counts.
 ### What counts as a switch
 
 Preview opens in a new tab, so a switch is usually a change of tab. Take
-everything an author has done, across all stories, tabs and sessions, put it
+everything an author did in the session, across all stories and tabs, put it
 in time order, and count each time the page type changes between edit and
 preview. For example:
 
 - edit, then preview, then edit is **2** switches.
 - Time on the edit page interrupted only by an idle break, or by a visit to
   another website, is **0** switches.
+- Ending one session on preview and starting the next on edit isn't a
+  switch in either session.
 
 ### Pseudonyms
 
@@ -159,7 +198,8 @@ database access.
 
 ### Things to bear in mind
 
-- **Every author is listed**, including those with zeros. There's no cohort
+- **Only authors with activity are listed.** An author who hasn't used the
+  edit or preview pages has no sessions, and so no rows. There's no cohort
   filter in the app, so filter the CSV yourself if you only want some people.
 - **Stewards are included.** A steward who opens another author's story is
   recorded under the steward's own account.
@@ -176,9 +216,11 @@ database access.
 |---|---|
 | **403 from the download URL** | You're signed in, but your email isn't in `REPORT_VIEWER_EMAILS`, or the list is empty. Check for typos. Spaces and letter case don't matter. |
 | **Sent to the login page every time** | The magic-link login isn't completing. This isn't a usage-report problem. |
-| **Everyone shows zeros** | `VSAT_USAGE_TRACKING` isn't on, or nobody has used the edit or preview pages since it was turned on. |
+| **The CSV has only the header row** | `VSAT_USAGE_TRACKING` isn't on, or nobody has used the edit or preview pages since it was turned on. |
+| **Two sessions you expected to be separate are one row** | The break between them was shorter than the session gap. Get the report with a smaller `session-gap`. |
+| **400 from the download URL** | `session-gap` isn't a whole number of minutes from 1 to 10080. |
 | **The CSV starts with a line like `> vsat@… report:usage`** | You ran `npm run` without `--silent`. |
-| **The CLI says `usage: reportUsage.js [--pseudonymous]`** | You passed an unrecognised flag. |
+| **The CLI says `usage: reportUsage.js [--pseudonymous] [--session-gap <minutes>]`** | You passed an unrecognised flag, or a bad `--session-gap`. |
 
 To confirm that recording is working, open a story's edit page with
 `VSAT_USAGE_TRACKING=true`. In the browser's developer tools, the Network tab
@@ -225,7 +267,11 @@ delete from page_activity where author_id = <id>;
      `(tab_id, seq)`, so a segment that's re-sent is only stored once.
 3. **Reporting it:**
    - [getUsageReportInDatabase.ts](../src/domain/usage/getUsageReportInDatabase.ts)
-     adds up the segments, and counts switches with SQL `LAG()`.
+     groups the segments into sessions, then adds them up and counts
+     switches with SQL `LAG()`. A segment starts a new session when it
+     begins at least the session gap after the *latest end of all the
+     author's earlier segments*. That's a running `max(ended_at)`, not the
+     previous row's end, because two open tabs give overlapping segments.
    - [toUsageCsv.ts](../src/domain/usage/toUsageCsv.ts) turns the result into
      CSV.
    - Two entry points share it:
@@ -238,4 +284,5 @@ delete from page_activity where author_id = <id>;
 The raw segments are kept, and the totals are worked out at report time. So
 if what a metric means changes later, for example "only count switches
 within the same story", that's a change to the report query, not a data
-migration, and it applies to all past data.
+migration, and it applies to all past data. Sessions work this way: there's
+no session table.

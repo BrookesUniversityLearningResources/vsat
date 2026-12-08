@@ -15,6 +15,7 @@ import routeGetUsageReport from "@domain/usage/route/routeGetUsageReport.js";
 import express, { type RequestHandler } from "express";
 import type {
   GetUsageReportInDatabase,
+  UsageReportOptions,
   UsageReportRow,
 } from "src/database/schema.js";
 
@@ -34,6 +35,9 @@ const ROWS: UsageReportRow[] = [
   {
     authorId: 2,
     email: "author@example.com",
+    session: 1,
+    sessionStartedAt: new Date("2026-12-03T11:16:56Z"),
+    sessionEndedAt: new Date("2026-12-03T11:34:29Z"),
     editSeconds: 61,
     previewSeconds: 12,
     switches: 4,
@@ -112,7 +116,7 @@ describe("routeGetUsageReport", () => {
   app.use("/api", (req, res, next) =>
     routeGetUsageReport(
       silentLog,
-      () => getUsageReport(),
+      (options) => getUsageReport(options),
       { forcePseudonymous },
       assertIsReportViewerHandler(silentLog),
     )(req, res, next),
@@ -135,6 +139,10 @@ describe("routeGetUsageReport", () => {
     getUsageReport = async () => ROWS;
   });
 
+  const CSV_HEADER =
+    "user,session,session-start,session-end,edit-seconds,preview-seconds,switches\r\n";
+  const SESSION = "1,2026-12-03T11:16:56Z,2026-12-03T11:34:29Z,61,12,4";
+
   const get = (query = "") => fetch(`${baseUrl}/api/report/usage.csv${query}`);
 
   test("a report viewer gets the CSV as an uncached download", async () => {
@@ -152,7 +160,7 @@ describe("routeGetUsageReport", () => {
     assert.equal(response.headers.get("cache-control"), "no-store");
     assert.equal(
       await response.text(),
-      "user,edit-seconds,preview-seconds,switches\r\nauthor@example.com,61,12,4\r\n",
+      `${CSV_HEADER}author@example.com,${SESSION}\r\n`,
     );
   });
 
@@ -164,10 +172,7 @@ describe("routeGetUsageReport", () => {
       response.headers.get("content-disposition") ?? "",
       /-pseudonymous\.csv"$/,
     );
-    assert.equal(
-      await response.text(),
-      "user,edit-seconds,preview-seconds,switches\r\nuser-2,61,12,4\r\n",
-    );
+    assert.equal(await response.text(), `${CSV_HEADER}user-2,${SESSION}\r\n`);
   });
 
   test("REPORT_PSEUDONYMOUS forces pseudonyms even when not asked for", async () => {
@@ -175,8 +180,42 @@ describe("routeGetUsageReport", () => {
 
     const body = await (await get("?pseudonymous=0")).text();
 
-    assert.ok(body.includes("user-2,61,12,4"));
+    assert.ok(body.includes(`user-2,${SESSION}`));
     assert.ok(!body.includes("@"));
+  });
+
+  test("sessions are split on a 15 minute gap unless ?session-gap= says otherwise", async () => {
+    const asked: UsageReportOptions[] = [];
+    getUsageReport = async (options) => {
+      asked.push(options);
+      return ROWS;
+    };
+
+    assert.equal((await get()).status, 200);
+    assert.equal((await get("?session-gap=5")).status, 200);
+
+    assert.deepEqual(asked, [
+      { sessionGapMinutes: 15 },
+      { sessionGapMinutes: 5 },
+    ]);
+  });
+
+  test("a session gap that isn't a whole number of minutes from 1 to a week is a 400", async () => {
+    let built = false;
+    getUsageReport = async () => {
+      built = true;
+      return ROWS;
+    };
+
+    for (const gap of ["0", "-5", "1.5", "abc", String(7 * 24 * 60 + 1)]) {
+      assert.equal(
+        (await get(`?session-gap=${encodeURIComponent(gap)}`)).status,
+        400,
+        gap,
+      );
+    }
+
+    assert.equal(built, false);
   });
 
   test("an author who isn't a report viewer is refused, and the report is never built", async () => {
