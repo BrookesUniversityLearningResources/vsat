@@ -151,6 +151,7 @@ const getEnvironment: App.GetEnvironment = (() => {
         getDB,
         uploadImageToCloudinary(log),
         createImageInDatabase(logDb, getDB),
+        presentationMode.getPresentationMode,
       ),
     ),
     deleteSceneImage: deleteTheSceneImage,

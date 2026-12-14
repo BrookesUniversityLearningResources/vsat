@@ -7,6 +7,7 @@ import type {
   ImageInsert,
 } from "../../database/schema.js";
 import type { SaveSceneImage } from "../index.js";
+import type { GetPresentationMode } from "../presentationMode.js";
 import { type UploadImage, imageName } from "./types.js";
 
 type SaveImage = (image: ImageInsert) => Promise<ImageDto>;
@@ -16,6 +17,7 @@ export default function saveSceneImage(
   db: GetDatabase,
   uploadImage: UploadImage,
   saveImage: SaveImage,
+  getPresentationMode: GetPresentationMode = async () => "both",
 ): SaveSceneImage {
   return async (request) => {
     log.debug(
@@ -45,7 +47,14 @@ export default function saveSceneImage(
     // onto the sky comes out smeared. So when a scene that would render in
     // 360° gets a photo that can't be one, pin that scene to 2D. A scene the
     // author has already pinned is left alone either way.
-    const isPanorama = await isEquirectangular(request.data, log);
+    // Only when the site offers both modes: in "360" mode authors cannot
+    // see or undo a scene pin, so pinning there would silently turn a
+    // 360-only site's new scenes flat (Eric, 2026-12-13, story 1432).
+    // ("2d" mode flattens every scene at read time anyway.)
+    const authorsChooseMode = (await getPresentationMode()) === "both";
+    const isPanorama = authorsChooseMode
+      ? await isEquirectangular(request.data, log)
+      : null;
     if (isPanorama === false) {
       const row = await db()
         .selectFrom("scene")
